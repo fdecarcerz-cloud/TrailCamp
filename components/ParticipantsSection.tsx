@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import AddFormToggle from "@/components/AddFormToggle";
+import { ContactChips, useFrequentContacts } from "@/components/FrequentContacts";
+import type { Contact } from "@/lib/contacts";
 import Modal, { GoneNotice } from "@/components/Modal";
 import { ATTENDANCE_LABELS, type Attendance, type Carpool, type GearItem, type Participant } from "@/lib/types";
 import { attendanceSummary, changeAttendance } from "@/lib/attendance";
@@ -173,6 +175,18 @@ export default function ParticipantsSection({
   const [phone, setPhone] = useState("");
   const [role, setRole] = useState<Role>("Participante");
   const [loading, setLoading] = useState(false);
+
+  // Gente de tus otros viajes que no está en este equipo ni choca con un nombre de aquí.
+  // Tocar uno rellena el formulario; se suma con el botón de siempre (con sus avisos).
+  const contacts = useFrequentContacts(tripId, participants, []);
+  const pickedContact = (c: Contact) =>
+    normalize(c.name) === normalize(name) && (c.email ?? "") === email.trim() && (c.phone ? formatPhone(c.phone) : "") === phone;
+  const fillFromContact = (c: Contact) => {
+    const again = pickedContact(c);
+    setName(again ? "" : c.name);
+    setEmail(again ? "" : (c.email ?? ""));
+    setPhone(again ? "" : c.phone ? formatPhone(c.phone) : "");
+  };
 
   // Edición
   // Persona que se edita en la ventana emergente (copia de cuando se abrió)
@@ -375,6 +389,16 @@ export default function ParticipantsSection({
           onSubmit={handleAddParticipant}
           className="bg-slate-950/60 border border-slate-800 p-4 rounded-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end text-xs"
         >
+          {contacts.length > 0 && (
+            <div className="sm:col-span-2 lg:col-span-5 space-y-2">
+              <div>
+                <span className="block text-slate-400 font-medium">De tus otros viajes</span>
+                <p className="text-[11px] text-slate-500">Toca un nombre para completar sus datos.</p>
+              </div>
+              <ContactChips contacts={contacts} isOn={pickedContact} onToggle={fillFromContact} />
+            </div>
+          )}
+
           <div>
             <label className="text-slate-400 block mb-1">Nombre</label>
             <input
