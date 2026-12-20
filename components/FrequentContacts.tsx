@@ -6,7 +6,8 @@ import type { Participant } from "@/lib/types";
 import { frequentContacts, type Contact } from "@/lib/contacts";
 import { useApp } from "@/components/app/AppProvider";
 
-const SHOWN = 12; // los demás aparecen con "Ver todos"
+// Van primero quienes estuvieron en más de tus viajes (lib/contacts.ts); los demás, con "Ver todos"
+const SHOWN = 6;
 
 // Gente de tus otros viajes. tripId es el viaje que se arma (null si aún no existe) y current, su
 // equipo tal como se ve ahora: así quien se acaba de sumar desaparece de la lista al tiro.
