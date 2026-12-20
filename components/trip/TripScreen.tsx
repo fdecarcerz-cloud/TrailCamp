@@ -24,7 +24,8 @@ type Tab = "participants" | "gear" | "carpool" | "expenses";
 // Pantalla de un viaje (/viaje/[id]): pestañas, notas y cambios en tiempo real.
 export default function TripScreen({ tripId }: { tripId: string }) {
   const router = useRouter();
-  const { authReady, userId, email, trips, tripsLoading, tripsFailed, fetchTrips, openAuth, openEditTrip } = useApp();
+  const { authReady, userId, email, trips, tripsLoading, tripsFailed, fetchTrips, openAuth, openEditTrip, openDuplicateTrip } =
+    useApp();
   const trip = trips.find((t) => String(t.id) === String(tripId));
 
   // En un grupo de solo gastos se abre directo en Gastos
@@ -209,6 +210,14 @@ export default function TripScreen({ tripId }: { tripId: string }) {
                     ✎ Editar
                   </button>
                 )}
+                {/* Cualquiera del equipo: el viaje nuevo queda suyo */}
+                <button
+                  onClick={() => openDuplicateTrip(trip, participants)}
+                  disabled={participants.length === 0} // espera a que cargue el equipo
+                  className="text-[11px] text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 px-2 py-0.5 rounded-md transition-colors disabled:opacity-50"
+                >
+                  ⧉ Duplicar
+                </button>
                 {isCreator && (
                   <button
                     onClick={handleDeleteTrip}

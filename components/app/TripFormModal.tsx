@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import type { Trip, TripKind } from "@/lib/types";
+import { isGoing, type Participant, type Trip, type TripKind } from "@/lib/types";
+import { isMe } from "@/lib/home";
 import type { Contact } from "@/lib/contacts";
 import { useApp } from "@/components/app/AppProvider";
 import FrequentContacts from "@/components/FrequentContacts";
@@ -22,26 +23,49 @@ const KINDS: { id: TripKind; label: string; hint: string }[] = [
 // Crear o editar un viaje o un grupo de solo gastos. Crear guarda user_id, suma al creador
 // como Organizador con su nombre de "Mi cuenta" y a la gente marcada de otros viajes.
 // Editar y borrar solo los permite RLS al creador.
-export default function TripFormModal({ trip, onClose }: { trip: Trip | null; onClose: () => void }) {
+// Duplicar (duplicateOf) parte con el tipo, nombre, destino y lugar del original, sin fechas, y
+// deja elegir quiénes del equipo van; la base copia todo junto con duplicar_viaje.
+export default function TripFormModal({
+  trip,
+  duplicateOf,
+  onClose,
+}: {
+  trip: Trip | null;
+  duplicateOf?: { trip: Trip; participants: Participant[] };
+  onClose: () => void;
+}) {
   const router = useRouter();
-  const { userId, displayName, fetchTrips } = useApp();
-  const [kind, setKind] = useState<TripKind>(trip?.kind ?? "viaje");
+  const { userId, email, displayName, fetchTrips } = useApp();
+  const base = trip ?? duplicateOf?.trip ?? null;
+  const [kind, setKind] = useState<TripKind>(base?.kind ?? "viaje");
   const group = kind === "gastos";
-  const [name, setName] = useState(trip?.name ?? "");
-  const [destination, setDestination] = useState(trip?.destination ?? "");
+  const [name, setName] = useState(base?.name ?? "");
+  const [destination, setDestination] = useState(base?.destination ?? "");
   const [start, setStart] = useState(trip?.start_date ?? "");
   const [end, setEnd] = useState(trip?.end_date ?? "");
   const [saving, setSaving] = useState(false);
   const [crew, setCrew] = useState<Contact[]>([]);
+  // Al duplicar: el equipo del original (sin ti, que vas como creador). Parten marcados todos
+  // menos quienes dijeron "No voy"
+  const team = (duplicateOf?.participants ?? []).filter((p) => !isMe(p, userId, email));
+  const [chosen, setChosen] = useState<Set<string>>(
+    () => new Set(team.filter((p) => isGoing(p)).map((p) => String(p.id)))
+  );
+  const toggleChosen = (id: string) => {
+    const next = new Set(chosen);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setChosen(next);
+  };
   // Lugar elegido en el buscador (para el clima). Si se escribe otra cosa, se olvida.
   const [place, setPlace] = useState<Place | null>(
-    trip?.latitude != null && trip.longitude != null
+    base?.latitude != null && base.longitude != null
       ? {
-          name: trip.destination ?? "",
-          label: trip.place_label ?? trip.destination ?? "",
+          name: base.destination ?? "",
+          label: base.place_label ?? base.destination ?? "",
           detail: "",
-          lat: trip.latitude,
-          lon: trip.longitude,
+          lat: base.latitude,
+          lon: base.longitude,
         }
       : null
   );
@@ -84,6 +108,28 @@ export default function TripFormModal({ trip, onClose }: { trip: Trip | null; on
       }
 
       if (!userId) return;
+
+      if (duplicateOf) {
+        // Viaje, creador, equipo marcado y material se crean juntos en la base: o todo o nada
+        const { data: newId, error } = await supabase.rpc("duplicar_viaje", {
+          p_origen: duplicateOf.trip.id,
+          p_tipo: kind,
+          p_nombre: fields.name,
+          p_destino: fields.destination,
+          p_inicio: fields.start_date,
+          p_fin: fields.end_date,
+          p_lat: place?.lat ?? null,
+          p_lon: place?.lon ?? null,
+          p_lugar: place?.label ?? null,
+          p_personas: team.filter((p) => chosen.has(String(p.id))).map((p) => p.id),
+        });
+        if (error) throw error;
+        await fetchTrips();
+        onClose();
+        if (newId) router.push(`/viaje/${newId}`);
+        return;
+      }
+
       // El viaje y el creador (Organizador) se crean juntos en la base: o las dos cosas o ninguna
       const { data: tripId, error } = await supabase.rpc("crear_viaje", {
         p_tipo: kind,
@@ -127,8 +173,24 @@ export default function TripFormModal({ trip, onClose }: { trip: Trip | null; on
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto p-6 relative shadow-2xl">
         <h3 className="text-base font-bold text-white mb-4">
-          {trip ? (group ? "Editar grupo de gastos" : "Editar viaje") : group ? "Nuevo grupo de gastos" : "Nuevo viaje"}
+          {trip
+            ? group
+              ? "Editar grupo de gastos"
+              : "Editar viaje"
+            : duplicateOf
+              ? group
+                ? "Duplicar como grupo de gastos"
+                : "Duplicar viaje"
+              : group
+                ? "Nuevo grupo de gastos"
+                : "Nuevo viaje"}
         </h3>
+        {duplicateOf && (
+          <p className="-mt-2 mb-4 text-[11px] text-slate-400">
+            Se copian el equipo que marques (con links de invitación nuevos){group ? "" : " y el material, sin empacar"}.
+            No se copian gastos, pagos, autos, boletas ni notas.
+          </p>
+        )}
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div className="grid grid-cols-2 gap-2">
             {KINDS.map((k) => (
@@ -216,7 +278,39 @@ export default function TripFormModal({ trip, onClose }: { trip: Trip | null; on
               />
             </div>
           </div>
-          {!trip && <FrequentContacts onChange={setCrew} />}
+          {!trip && !duplicateOf && <FrequentContacts onChange={setCrew} />}
+          {duplicateOf && team.length > 0 && (
+            <div className="space-y-2">
+              <div>
+                <span className="block text-slate-400 font-medium">¿Quiénes van?</span>
+                <p className="text-[11px] text-slate-500">
+                  Tú vas como creador. Quienes tienen correo verán el {group ? "grupo" : "viaje"} apenas entren.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {team.map((p) => {
+                  const on = chosen.has(String(p.id));
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => toggleChosen(String(p.id))}
+                      aria-pressed={on}
+                      className={`px-2.5 py-1 rounded-full border transition-colors ${
+                        on
+                          ? "bg-emerald-600 border-emerald-500 text-white"
+                          : "bg-slate-950 border-slate-700 text-slate-300 hover:border-slate-500"
+                      }`}
+                    >
+                      {on ? "✓ " : ""}
+                      {p.name}
+                      {!isGoing(p) && <span className={on ? "text-emerald-100" : "text-slate-500"}> · dijo No voy</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
             <button
               type="button"
@@ -234,9 +328,11 @@ export default function TripFormModal({ trip, onClose }: { trip: Trip | null; on
                 ? "Guardando..."
                 : trip
                   ? "Guardar cambios"
-                  : `${group ? "Crear grupo" : "Crear viaje"}${
-                      crew.length > 0 ? ` con ${crew.length} ${crew.length === 1 ? "persona" : "personas"}` : ""
-                    }`}
+                  : duplicateOf
+                    ? `Duplicar${chosen.size > 0 ? ` con ${chosen.size} ${chosen.size === 1 ? "persona" : "personas"}` : ""}`
+                    : `${group ? "Crear grupo" : "Crear viaje"}${
+                        crew.length > 0 ? ` con ${crew.length} ${crew.length === 1 ? "persona" : "personas"}` : ""
+                      }`}
             </button>
           </div>
         </form>

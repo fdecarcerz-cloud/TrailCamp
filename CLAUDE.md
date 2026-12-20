@@ -58,6 +58,11 @@ TrailCamp is a camping-trip coordinator. The UI text and code comments are in Sp
   - **Who:** changed only through `cambiar_asistencia`: your own card, or anyone's if you are the creator or an organizer. The invite screen asks it before joining, then calls it once the person is in (`lib/attendance.ts`).
   - **No voy:** the trigger `asistencia_no_voy` frees their seat and gear (unassigned, back to Pendiente) and refuses if they drive. The app warns and asks first. The car functions refuse them (`no_va`) and `material_sin_no_voy` blocks assigning them gear. They are left out of the gear suggestion count, the "sin auto" warning and the default checkboxes of a new expense; past expenses are untouched.
   - **Inicio:** their trips say "No vas" and skip gear and car to-dos; debts still show. Not shown at all in expense-only groups.
+- **Duplicar:** anyone in the trip sees "⧉ Duplicar" in the header. It opens `TripFormModal` with `duplicateOf` (from `openDuplicateTrip` in `AppProvider`), prefilled with kind, name, destination and place, without dates, and with the original team as chips (everyone except you, pre-checked unless they said No voy). The RPC `duplicar_viaje` (invoker) does it all at once:
+  - It calls `crear_viaje` with your name from the original (`mi_nombre_en_viaje`).
+  - It copies the checked people with role, email and phone, all in Voy, unlinked and with new invite links.
+  - In a trip (not a group) it copies the gear unpacked, keeping the assignee only if that person was copied.
+  - Expenses, payments, cars, receipts and notes are never copied.
 - **Expense-only groups:** `trips.kind` is `viaje` (the default) or `gastos`. Check it with `isExpenseGroup(trip)` from `lib/types.ts`.
   - **Form:** `TripFormModal` picks the kind. In a group, destination and dates are optional, and `destination`/`start_date`/`end_date` can be null.
   - **Trip screen:** `TripScreen` shows only Equipo and Gastos, and opens on Gastos. It has no weather or countdown. The WhatsApp invite talks about expenses only.

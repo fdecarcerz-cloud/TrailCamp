@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { usePathname, useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
-import type { Trip } from "@/lib/types";
+import type { Participant, Trip } from "@/lib/types";
 import AuthModal from "@/components/AuthModal";
 import NewPasswordModal from "@/components/NewPasswordModal";
 import InstallPrompt from "@/components/InstallPrompt";
@@ -29,6 +29,8 @@ interface AppContextValue {
   openAuth: () => void;
   openNewTrip: () => void;
   openEditTrip: (trip: Trip) => void;
+  // Viaje nuevo a partir de otro, con su equipo para elegir quiénes van
+  openDuplicateTrip: (trip: Trip, participants: Participant[]) => void;
   openProfile: () => void;
   openChangePassword: () => void;
   openInstall: () => void;
@@ -74,7 +76,11 @@ export default function AppProvider({ children }: { children: ReactNode }) {
   const [changingPassword, setChangingPassword] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [installOpen, setInstallOpen] = useState(false);
-  const [tripModal, setTripModal] = useState<{ open: boolean; trip: Trip | null }>({ open: false, trip: null });
+  const [tripModal, setTripModal] = useState<{
+    open: boolean;
+    trip: Trip | null;
+    duplicateOf?: { trip: Trip; participants: Participant[] };
+  }>({ open: false, trip: null });
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -162,6 +168,7 @@ export default function AppProvider({ children }: { children: ReactNode }) {
     openAuth: () => setAuthOpen(true),
     openNewTrip: () => (userId ? setTripModal({ open: true, trip: null }) : setAuthOpen(true)),
     openEditTrip: (trip) => setTripModal({ open: true, trip }),
+    openDuplicateTrip: (trip, participants) => setTripModal({ open: true, trip: null, duplicateOf: { trip, participants } }),
     openProfile: () => setProfileOpen(true),
     openChangePassword: () => setChangingPassword(true),
     openInstall: () => setInstallOpen(true),
@@ -196,7 +203,11 @@ export default function AppProvider({ children }: { children: ReactNode }) {
       />
 
       {tripModal.open && (
-        <TripFormModal trip={tripModal.trip} onClose={() => setTripModal({ open: false, trip: null })} />
+        <TripFormModal
+          trip={tripModal.trip}
+          duplicateOf={tripModal.duplicateOf}
+          onClose={() => setTripModal({ open: false, trip: null })}
+        />
       )}
 
       {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} />}
