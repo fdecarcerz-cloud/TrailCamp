@@ -88,6 +88,15 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
 }
 
 // Guarda el lugar en el viaje. Cualquiera del equipo puede (RPC), no solo el creador.
+// "Cómo llegar": en el celular abren la app de Waze o de Google Maps con la ruta lista
+// (si no está instalada, abren la página web). No necesitan clave.
+export function directionsLinks(lat: number, lon: number) {
+  return {
+    waze: `https://waze.com/ul?ll=${lat},${lon}&navigate=yes`,
+    googleMaps: `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`,
+  };
+}
+
 export async function saveTripPlace(tripId: string | number, place: Place) {
   const { error } = await supabase.rpc("guardar_ubicacion_viaje", {
     p_viaje: tripId,

@@ -17,7 +17,7 @@ export default function PrivacidadPage() {
         <article className="max-w-2xl mx-auto space-y-6 text-sm leading-relaxed">
           <header className="space-y-1">
             <h1 className="text-2xl font-bold text-white">Política de privacidad</h1>
-            <p className="text-xs text-slate-500">Última actualización: 16 de noviembre de 2026</p>
+            <p className="text-xs text-slate-500">Última actualización: 20 de diciembre de 2026</p>
           </header>
 
           <p>
@@ -91,6 +91,10 @@ export default function PrivacidadPage() {
               </li>
               <li>
                 <strong>Open-Meteo:</strong> recibe las coordenadas del lugar del viaje para mostrar el pronóstico.
+              </li>
+              <li>
+                <strong>Waze y Google Maps:</strong> solo si tocas &quot;Cómo llegar&quot;, la app los abre con las
+                coordenadas del lugar del viaje para armar la ruta.
               </li>
               <li>
                 <strong>WhatsApp:</strong> cuando mandas una invitación, la app abre WhatsApp con el mensaje listo; lo

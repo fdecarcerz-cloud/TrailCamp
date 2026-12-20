@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { formatDateRange, countdownLabel } from "@/lib/dates";
 import { isMe } from "@/lib/home";
+import { directionsLinks } from "@/lib/places";
 import { removeReceipts } from "@/lib/receipts";
 import { isExpenseGroup, isGoing, type Carpool, type Expense, type GearItem, type Participant } from "@/lib/types";
 import { useApp } from "@/components/app/AppProvider";
@@ -180,6 +181,9 @@ export default function TripScreen({ tripId }: { tripId: string }) {
     // Los organizadores también editan el viaje y el equipo; borrar y traspasar es solo del creador
     const isOrganizer = meInTrip?.role === "Organizador";
     const group = isExpenseGroup(trip);
+    // Solo con un lugar elegido (en el clima o al crear el viaje): el texto del destino puede ser ambiguo
+    const directions =
+      !group && trip.latitude != null && trip.longitude != null ? directionsLinks(trip.latitude, trip.longitude) : null;
     const tabs = (
       [
         { id: "participants", label: "Equipo", short: "Equipo", count: participants.length },
@@ -220,6 +224,27 @@ export default function TripScreen({ tripId }: { tripId: string }) {
                 {(trip.start_date || trip.end_date) && <span>📅 {formatDateRange(trip.start_date, trip.end_date)}</span>}
                 {!group && <span className="text-sky-300">⏳ {countdownLabel(trip.start_date, trip.end_date)}</span>}
               </div>
+              {directions && (
+                <div className="flex flex-wrap items-center gap-2 mt-2 text-[11px]">
+                  <span className="text-slate-400">🧭 Cómo llegar:</span>
+                  <a
+                    href={directions.waze}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-2 py-0.5 rounded-md transition-colors"
+                  >
+                    Waze
+                  </a>
+                  <a
+                    href={directions.googleMaps}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-2 py-0.5 rounded-md transition-colors"
+                  >
+                    Google Maps
+                  </a>
+                </div>
+              )}
             </div>
 
             <div
