@@ -99,7 +99,7 @@ export interface PersonSummary {
   balance: number; // positivo: le deben; negativo: debe (ya descuenta los pagos)
 }
 
-export function summarize(participants: Participant[], expenses: Expense[]): PersonSummary[] {
+export function summarize(participants: Pick<Participant, "name">[], expenses: Expense[]): PersonSummary[] {
   const byName = new Map<string, PersonSummary>();
   participants.forEach((p) => byName.set(p.name, { name: p.name, paid: 0, consumed: 0, balance: 0 }));
 

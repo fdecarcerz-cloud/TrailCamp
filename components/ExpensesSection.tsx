@@ -11,6 +11,7 @@ import { Expense, Participant } from "@/lib/types";
 import { errorMessage } from "@/lib/errors";
 import { RECEIPT_NOT_REMOVED, removeReceipts, uploadReceipt } from "@/lib/receipts";
 import { shortDate } from "@/lib/dates";
+import { buildExpensesCsv, saveExpensesCsv } from "@/lib/exportExpenses";
 import {
   CATEGORY_INFO,
   type Transfer,
@@ -664,6 +665,16 @@ export default function ExpensesSection({
             </div>
           )}
         </div>
+      )}
+
+      {/* Planilla con los gastos, el resumen por persona y los pagos (sin la papelera) */}
+      {safeExpenses.length > 0 && (
+        <button
+          onClick={() => saveExpensesCsv(tripName, buildExpensesCsv(tripName, participants, safeExpenses))}
+          className="w-full text-xs font-semibold py-2.5 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 hover:text-white transition-colors"
+        >
+          📄 Exportar a Excel
+        </button>
       )}
 
       {/* Papelera: gastos borrados y pagos deshechos. No cuentan en nada hasta que se restauran. */}
