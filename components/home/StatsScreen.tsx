@@ -56,14 +56,17 @@ export default function StatsScreen() {
         )}
         <div>
           <h1 className="text-2xl font-bold text-white">Tus estadísticas</h1>
-          <p className="text-xs text-slate-400 mt-0.5">De todos tus viajes en TrailCamp</p>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Cuentan los viajes realizados y en curso donde fuiste. No cuentan los próximos, los grupos de gastos ni
+            los viajes donde marcaste &quot;No voy&quot;.
+          </p>
         </div>
 
         <section className="grid grid-cols-2 gap-2">
           <Stat value={String(stats.tripsDone)} label={stats.tripsDone === 1 ? "viaje realizado" : "viajes realizados"} />
-          <Stat value={String(stats.nights)} label={stats.nights === 1 ? "noche de camping" : "noches de camping"} />
+          <Stat value={String(stats.nights)} label={stats.nights === 1 ? "noche" : "noches"} />
           <Stat value={clp(stats.mySpent)} label="tu parte de los gastos" />
-          <Stat value={clp(average)} label="tu parte promedio por viaje" />
+          <Stat value={clp(average)} label="tu parte promedio por viaje con gastos" />
           <div className="col-span-2">
             <Stat
               value={stats.companion ? stats.companion.name : "—"}

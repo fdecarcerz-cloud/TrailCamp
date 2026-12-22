@@ -46,7 +46,7 @@ TrailCamp is a camping-trip coordinator. The UI text and code comments are in Sp
 
 - **Routes:**
   - `/` is Inicio (`components/home/HomeScreen.tsx`). It shows the next trip, cross-trip to-dos, upcoming and past trips, and a short "Tus estadísticas" for the current trip (or the last one done) with a link to `/estadisticas`. The math is in `lib/home.ts`, loaded by `components/home/useHomeSummary.ts`.
-  - `/estadisticas` (`components/home/StatsScreen.tsx`, linked from the ⋯ menu) shows the all-time stats: trips, nights, your share in total, by category and per trip, and your most frequent companion.
+  - `/estadisticas` (`components/home/StatsScreen.tsx`, linked from the ⋯ menu) shows the all-time stats: trips, nights, your share in total, by category and per trip, and your most frequent companion. Only trips that count: past or ongoing (an ongoing trip counts whole), not expense groups and not trips where you said No voy (`counts` in `lib/home.ts`). The companion only counts people who went. The Inicio card also skips No-voy trips.
   - `/viaje/[id]` is one trip (`components/trip/TripScreen.tsx`, keyed by id). It holds the tabs, the notes, the edit button (creator and organizers), the creator-only delete button, and the realtime subscription.
   - `/privacidad` is the privacy policy. Keep it in sync when data handling or external services change. Code comments marked `REVISAR` are points the owner still has to confirm.
   - `/invitacion/[token]` is a personal invite link (`components/invite/InviteScreen.tsx`).

@@ -33,14 +33,16 @@ export interface HomeSummary {
   past: TripCard[];
   groups: TripCard[]; // grupos de solo gastos, del más nuevo al más antiguo (no cuentan como viaje)
   pending: Pending[];
-  recentTrip: TripCard | null; // el viaje en curso o, si no hay, el último realizado
+  recentTrip: TripCard | null; // el viaje en curso o, si no hay, el último realizado (donde fuiste)
+  // Cuentan solo los viajes realizados o en curso donde fuiste: sin los próximos, sin los grupos
+  // de gastos y sin los que marcaste "No voy". Un viaje en curso cuenta entero (noches y gastos).
   stats: {
     tripsDone: number;
     nights: number;
     mySpent: number;
     myByCategory: Partial<Record<Category, number>>; // tu parte, sumando todos los viajes
     companion: { name: string; trips: number } | null;
-    cards: TripCard[]; // todos los viajes, del más reciente al más antiguo
+    cards: TripCard[]; // los viajes que cuentan, del más reciente al más antiguo
   };
 }
 
@@ -85,8 +87,9 @@ export function buildHomeSummary(input: {
     // Los grupos de solo gastos tienen sus deudas en pendientes, pero no cuentan en las estadísticas
     const group = isExpenseGroup(trip);
     const notGoing = !group && !!myCard && !isGoing(myCard);
+    const counts = !group && !notGoing && status !== "proximo"; // entra en las estadísticas
 
-    if (myName && !group) {
+    if (myName && counts) {
       for (const e of tExp) {
         if (e.is_settlement) continue;
         const share = sharesOf(e)[myName] ?? 0;
@@ -111,7 +114,7 @@ export function buildHomeSummary(input: {
 
     // Deudas: también en viajes pasados, hasta que se paguen
     if (myName) {
-      if (me && !group) mySpent += me.consumed;
+      if (me && counts) mySpent += me.consumed;
       for (const t of computeTransfers(people)) {
         if (t.from === myName) add("💸", `Le debes $${t.amount.toLocaleString("es-CL")} a ${t.to}`, true, true);
         if (t.to === myName) add("💰", `${t.from} te debe $${t.amount.toLocaleString("es-CL")}`, false, true);
@@ -153,9 +156,9 @@ export function buildHomeSummary(input: {
 
     // Compañeros de viaje: misma persona en varios viajes (por correo, o por nombre si no tiene).
     // Solo en viajes donde se sabe cuál es el usuario; si no, podría contarse a sí mismo.
-    if (status !== "proximo" && myName && !group) {
+    if (counts && myName) {
       for (const p of tParts) {
-        if (isMe(p, userId, email) || p.name === myName) continue;
+        if (isMe(p, userId, email) || p.name === myName || !isGoing(p)) continue;
         const key = p.user_id || p.email?.toLowerCase() || p.name.toLowerCase();
         const prev = companions.get(key);
         companions.set(key, { name: p.name, trips: (prev?.trips ?? 0) + 1 });
@@ -168,9 +171,10 @@ export function buildHomeSummary(input: {
   const upcoming = cards.filter((c) => c.status === "proximo").sort(byStart);
   const past = cards.filter((c) => c.status === "pasado").sort((a, b) => byStart(b, a));
   const featured = ongoing[0] ?? upcoming[0] ?? null;
-  const recentTrip = ongoing[0] ?? past[0] ?? null;
+  const went = (c: TripCard) => !c.notGoing;
+  const recentTrip = ongoing.find(went) ?? past.find(went) ?? null;
 
-  const done = [...past, ...ongoing];
+  const done = [...past, ...ongoing].filter(went);
   const companion = [...companions.values()].sort((a, b) => b.trips - a.trips)[0] ?? null;
 
   return {
@@ -181,12 +185,12 @@ export function buildHomeSummary(input: {
     pending: pending.sort((a, b) => Number(b.urgent) - Number(a.urgent)),
     recentTrip,
     stats: {
-      tripsDone: past.length,
+      tripsDone: done.length,
       nights: done.reduce((s, c) => s + nightsOf(c.trip.start_date, c.trip.end_date), 0),
       mySpent,
       myByCategory,
       companion: companion && companion.trips > 0 ? companion : null,
-      cards: [...cards].sort((a, b) => byStart(b, a)),
+      cards: [...done].sort((a, b) => byStart(b, a)),
     },
   };
 }
