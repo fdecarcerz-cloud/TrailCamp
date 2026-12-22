@@ -105,9 +105,9 @@ alter table participant_invites add constraint participant_invites_pkey PRIMARY 
 
 alter table participant_invites add constraint participant_invites_token_key UNIQUE (token);
 
-alter table participant_invites add constraint participant_invites_participant_id_fkey FOREIGN KEY (participant_id) REFERENCES participants(id) ON DELETE CASCADE;
-
 alter table participants add constraint participants_pkey PRIMARY KEY (id);
+
+alter table participant_invites add constraint participant_invites_participant_id_fkey FOREIGN KEY (participant_id) REFERENCES participants(id) ON DELETE CASCADE;
 
 alter table participants add constraint participants_added_by_fkey FOREIGN KEY (added_by) REFERENCES auth.users(id) ON DELETE SET NULL;
 

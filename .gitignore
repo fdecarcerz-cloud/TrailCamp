@@ -42,3 +42,9 @@ next-env.d.ts
 
 # supabase cli
 supabase/.temp/
+
+# Respaldos y resultados con datos personales: nunca al repositorio (se guardan en C:/Users/fdeca/TrailCamp-respaldos)
+/respaldos/
+/TrailCamp-respaldos/
+saldos*.json
+manifiesto.json

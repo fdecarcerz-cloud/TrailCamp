@@ -21,7 +21,7 @@ Deployed on Vercel from GitHub: pushing to `main` goes to production, so run `np
 - `npm run build`: production build. It also runs the TypeScript type check, so run it to catch type errors. Type drift between components and the shared interfaces has broken production builds before.
 - `npm run lint`: ESLint 9 flat config (`eslint-config-next` core-web-vitals + typescript)
 
-There is no test framework configured.
+- `npm test`: Node's built-in test runner, no library. Tests live in `tests/*.test.ts` (Node strips the types); `tests/alias-hook.mjs` resolves the `@/` imports. `tests/gastos.test.ts` covers the expense math.
 
 ## Stack
 
@@ -35,9 +35,12 @@ Project ref: `eysvljnbutnehnknczzq`. The CLI is used through `npx` and is alread
 
 - Query or apply SQL: `npx supabase db query --remote=eysvljnbutnehnknczzq --read-only "<sql>"` for reads. For writes, use `--yes` instead of `--read-only`, plus `-f file.sql`; since CLI v3 a write in agent mode fails without it, and only with the user's OK. `--linked --project-ref` still works but is deprecated.
 - Security lint: `npx supabase db advisors --linked --project-ref eysvljnbutnehnknczzq --type security`
-- `supabase/estructura_actual.sql`: full snapshot of the public schema. Regenerate it after every DB change.
+- `supabase/estructura_actual.sql`: full snapshot of the public schema. Regenerate it after every DB change. It must stay restorable in order: `scripts/restaurar-en-prueba.mjs` recreates a database from it.
 - Auth emails go out through custom SMTP: a dedicated Gmail account with an app password, set in the dashboard. The Spanish templates are in `supabase/plantillas-correo/` and are pasted into the dashboard by hand. Auth error messages are translated in `lib/authErrors.ts`. Google sign-in is also enabled: the OAuth client lives in the user's Google Cloud project, and `/privacidad` is the privacy policy Google requires. The button is Google Identity Services (`components/GoogleSignInButton.tsx`) and calls `signInWithIdToken` with a nonce, so the consent screen says "Trailcamp" instead of the Supabase domain. Its container uses `color-scheme: light`; otherwise the app's dark scheme makes the browser paint a white square behind Google's iframe. It needs `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, and local tests must run on port 3000, which is an authorized JS origin.
 - The project is on the free plan, which pauses it after about a week without use. The domain then stops resolving and login fails. `.github/workflows/mantener-supabase.yml` queries the DB every 3 days to keep it active. If it gets paused anyway, restore it from the dashboard; `npx supabase projects list` shows the status (`INACTIVE` = paused).
+- **Test database:** the Supabase project `trailcamp-pruebas` (ref `sdjmlxyrqlxxvuspdrrn`, same region) holds a restored copy of production. Try every migration there first. Its DB password is in `C:/Users/fdeca/TrailCamp-respaldos/base-de-prueba.txt`. Free projects pause after a week; restore it from the dashboard if needed.
+- **Backups:** `node scripts/respaldo.mjs [folder] [ref]` exports every table (also `auth.users`/`identities`) as JSON plus the receipt photos, through the CLI session (no DB password; there is no Docker or `pg_dump` here). `node scripts/restaurar-en-prueba.mjs <folder> <ref>` restores one into the test project only (it refuses any project not named `trailcamp-pruebas`) and checks row counts and balances. Backups hold personal data: they live in `C:/Users/fdeca/TrailCamp-respaldos`, never in the repo or OneDrive.
+- **Balance check:** `supabase/consultas/saldos.sql` (read-only) computes each trip total and each person's balance with the same math as `lib/expenses.ts`. `node scripts/saldos.mjs guardar <file>` saves it and `node scripts/saldos.mjs comparar <file> [ref]` compares against now. Results must stay identical across data migrations.
 - `supabase/migrations/`: changes applied to production, each with a matching undo script in `supabase/rollback/`. They were applied via `db query -f` wrapped in `begin/commit`, not via `db push`, so there is no remote migration history table.
 
 ## Architecture
