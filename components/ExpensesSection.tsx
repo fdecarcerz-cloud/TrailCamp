@@ -14,6 +14,8 @@ import { shortDate } from "@/lib/dates";
 import { exportExpenses } from "@/lib/exportExpenses";
 import {
   CATEGORY_INFO,
+  CONFIRM_ABOVE,
+  MAX_PAYMENT,
   type Transfer,
   buildSummaryMessage,
   categoryOf,
@@ -244,6 +246,14 @@ export default function ExpensesSection({
     }
     if (amount <= 0) {
       alert("Escribe cuánto se pagó.");
+      return;
+    }
+    if (amount > MAX_PAYMENT) {
+      alert(`Un pago puede ser de hasta ${clp(MAX_PAYMENT)}.`);
+      return;
+    }
+    // Un pago a mano (sin deuda sugerida) muy alto se confirma, por si sobra un cero
+    if (payment.owed === undefined && amount > CONFIRM_ABOVE && !confirm(`¿El pago es de ${clp(amount)}? Revisa que no sobre un cero.`)) {
       return;
     }
     if (

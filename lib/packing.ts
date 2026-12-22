@@ -81,7 +81,7 @@ export function suggestGear(opts: {
   const per = (every: number) => Math.max(1, Math.ceil(p / every));
   const items: SuggestedItem[] = [];
   const add = (name: string, priority: SuggestedItem["priority"], quantity = 1) =>
-    items.push({ name, priority, quantity: Math.max(1, Math.round(quantity)) });
+    items.push({ name, priority, quantity: Math.min(999, Math.max(1, Math.round(quantity))) });
 
   // Siempre
   add("Botiquín", "Imprescindible");

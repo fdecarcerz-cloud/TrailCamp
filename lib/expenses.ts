@@ -181,6 +181,12 @@ export function buildSummaryMessage(opts: {
   return lines.join("\n");
 }
 
+// Topes (la base también los revisa: expenses_monto_valido). Sobre CONFIRM_ABOVE se pide confirmar,
+// por si sobra un cero.
+export const MAX_EXPENSE = 1_000_000;
+export const MAX_PAYMENT = 100_000_000;
+export const CONFIRM_ABOVE = 300_000;
+
 export const clp = (n: number) => {
   const r = Math.round(n);
   return (r < 0 ? "-$" : "$") + Math.abs(r).toLocaleString("es-CL");

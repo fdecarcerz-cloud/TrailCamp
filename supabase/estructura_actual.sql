@@ -1,5 +1,5 @@
 -- Copia completa de la estructura de la base de datos de Supabase (schema public).
--- Foto tomada el 2026-12-20, después de aplicar migrations/20261220120000_duplicar_viaje.sql.
+-- Foto tomada el 2026-12-22, después de aplicar migrations/20261222120000_validaciones.sql.
 -- Incluye al final el bucket de Storage "boletas" y sus políticas.
 -- Sirve para recrear la base de datos desde cero en un proyecto vacío (SQL Editor -> pegar -> Run).
 -- No contiene datos (viajes, gastos, etc.), solo la estructura.
@@ -125,6 +125,8 @@ alter table expenses add constraint expenses_split_mode_valido CHECK ((split_mod
 
 alter table expenses add constraint expenses_split_values_alineado CHECK (((split_values IS NULL) OR (cardinality(split_values) = cardinality(split_between))));
 
+alter table expenses add constraint expenses_monto_valido CHECK (((amount IS NOT NULL) AND (amount >= 1) AND (amount <= CASE WHEN is_settlement THEN 100000000 ELSE 1000000 END)));
+
 alter table expenses add constraint expenses_trip_id_fkey FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE CASCADE;
 
 alter table expenses add constraint expenses_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
@@ -134,6 +136,8 @@ alter table expenses add constraint expenses_updated_by_fkey FOREIGN KEY (update
 alter table expenses add constraint expenses_deleted_by_fkey FOREIGN KEY (deleted_by) REFERENCES auth.users(id) ON DELETE SET NULL;
 
 alter table gear add constraint gear_trip_id_fkey FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE CASCADE;
+
+alter table gear add constraint gear_cantidad_valida CHECK (((quantity >= 1) AND (quantity <= 999)));
 
 alter table participants add constraint participants_status_valido CHECK ((status = ANY (ARRAY['Confirmado'::text, 'Pendiente'::text, 'Cancelado'::text])));
 
@@ -1293,6 +1297,22 @@ begin
 end;
 $$;
 
+-- Hora de salida "HH:MM": se revisa solo cuando se escribe o cambia (los autos antiguos con texto libre siguen sirviendo)
+create or replace function public.hora_salida_valida()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if btrim(coalesce(new.departure_time, '')) <> ''
+     and (tg_op = 'INSERT' or new.departure_time is distinct from old.departure_time)
+     and new.departure_time !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then
+    raise exception 'La hora de salida debe ir como HH:MM, por ejemplo 07:30.';
+  end if;
+  return new;
+end;
+$$;
+
 create or replace function public.material_sin_no_voy()
 returns trigger
 language plpgsql
@@ -1351,6 +1371,8 @@ CREATE TRIGGER participante_nuevo_seguro BEFORE INSERT ON public.participants FO
 CREATE TRIGGER asistencia_no_voy BEFORE UPDATE OF status ON public.participants FOR EACH ROW EXECUTE FUNCTION asistencia_no_voy();
 
 CREATE TRIGGER material_sin_no_voy BEFORE INSERT OR UPDATE OF assigned_to ON public.gear FOR EACH ROW EXECUTE FUNCTION material_sin_no_voy();
+
+CREATE TRIGGER hora_salida_valida BEFORE INSERT OR UPDATE OF departure_time ON public.carpools FOR EACH ROW EXECUTE FUNCTION hora_salida_valida();
 
 CREATE TRIGGER trg_limpiar_ubicacion_viaje BEFORE UPDATE ON public.trips FOR EACH ROW EXECUTE FUNCTION limpiar_ubicacion_viaje();
 
@@ -1489,6 +1511,7 @@ grant execute on function public.borrar_mi_cuenta(text) to authenticated;
 revoke execute on function public.no_va(bigint, text) from public, anon, authenticated;
 revoke execute on function public.asistencia_no_voy() from public, anon, authenticated;
 revoke execute on function public.material_sin_no_voy() from public, anon, authenticated;
+revoke execute on function public.hora_salida_valida() from public, anon, authenticated;
 revoke execute on function public.cambiar_asistencia(bigint, text) from public, anon;
 grant execute on function public.cambiar_asistencia(bigint, text) to authenticated;
 

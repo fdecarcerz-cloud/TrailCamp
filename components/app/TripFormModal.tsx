@@ -11,6 +11,7 @@ import FrequentContacts from "@/components/FrequentContacts";
 import PlaceSearch from "@/components/PlaceSearch";
 import { errorMessage } from "@/lib/errors";
 import type { Place } from "@/lib/places";
+import { todayISO } from "@/lib/dates";
 
 const inputClass =
   "w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500";
@@ -278,6 +279,12 @@ export default function TripFormModal({
               />
             </div>
           </div>
+          {/* Se puede guardar igual: sirve para registrar viajes antiguos */}
+          {!trip && !group && (end || start) && (end || start) < todayISO() && (
+            <p className="text-[11px] text-amber-300 -mt-1">
+              ⚠️ Estas fechas ya pasaron. Puedes guardarlo igual, por ejemplo para registrar un viaje antiguo.
+            </p>
+          )}
           {!trip && !duplicateOf && <FrequentContacts onChange={setCrew} />}
           {duplicateOf && team.length > 0 && (
             <div className="space-y-2">

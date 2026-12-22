@@ -9,6 +9,8 @@ import {
   type Category,
   type SplitMode,
   SPLIT_LABELS,
+  CONFIRM_ABOVE,
+  MAX_EXPENSE,
   categoryOf,
   clp,
   expenseDate,
@@ -128,6 +130,10 @@ export default function ExpenseForm({
       setError("Completa la descripción, el monto, la fecha y quién pagó.");
       return;
     }
+    if (Math.round(total) > MAX_EXPENSE) {
+      setError(`El monto máximo de un gasto es ${clp(MAX_EXPENSE)}.`);
+      return;
+    }
     if (ordered.length === 0) {
       setError("Marca al menos a una persona en el gasto.");
       return;
@@ -142,6 +148,14 @@ export default function ExpenseForm({
           ? `Faltan ${clp(remaining)} por repartir.`
           : `Te pasaste por ${clp(-remaining)}: la suma es mayor que el gasto.`
       );
+      return;
+    }
+    // Un monto alto se confirma (al editar, solo si cambió), por si sobra un cero
+    if (
+      Math.round(total) > CONFIRM_ABOVE &&
+      Math.round(total) !== Math.round(Number(initial?.amount) || 0) &&
+      !confirm(`¿El gasto es de ${clp(total)}? Revisa que no sobre un cero.`)
+    ) {
       return;
     }
     // Quien queda con 0 partes o $0 no participa del gasto

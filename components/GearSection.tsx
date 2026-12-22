@@ -33,6 +33,17 @@ interface GearSectionProps {
   onRefresh: () => void;
 }
 
+// La base también lo revisa (gear_cantidad_valida)
+const MAX_QUANTITY = 999;
+
+// Cantidad escrita en el formulario (vacía = 1); null si no vale, después de avisar
+function quantityOf(text: string): number | null {
+  const n = text.trim() === "" ? 1 : Number(text);
+  if (Number.isInteger(n) && n >= 1 && n <= MAX_QUANTITY) return n;
+  alert(`La cantidad va de 1 a ${MAX_QUANTITY}.`);
+  return null;
+}
+
 export default function GearSection({
   tripId,
   gear = [],
@@ -64,6 +75,8 @@ export default function GearSection({
   const handleAddGear = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    const qty = quantityOf(quantity);
+    if (qty === null) return;
 
     setLoading(true);
     try {
@@ -72,7 +85,7 @@ export default function GearSection({
           trip_id: tripId,
           name: name.trim(),
           priority,
-          quantity: Number(quantity) || 1,
+          quantity: qty,
           assigned_to: assignedTo.trim() || null,
           status: assignedTo.trim() ? "Asignado" : "Pendiente",
         },
@@ -100,6 +113,8 @@ export default function GearSection({
   };
 
   const handleUpdateGear = async (item: GearItem) => {
+    const qty = quantityOf(editQuantity);
+    if (qty === null) return;
     setSavingEdit(true);
     try {
       // Editar no debe desmarcar algo que ya estaba empacado
@@ -110,7 +125,7 @@ export default function GearSection({
         .update({
           name: editName.trim(),
           priority: editPriority,
-          quantity: Number(editQuantity) || 1,
+          quantity: qty,
           assigned_to: editAssignedTo.trim() || null,
           status,
         })
@@ -278,6 +293,7 @@ export default function GearSection({
             <input
               type="number"
               min={1}
+              max={MAX_QUANTITY}
               value={quantity}
               inputMode="numeric"
               onChange={(e) => setQuantity(e.target.value)}
@@ -362,6 +378,7 @@ export default function GearSection({
                       <input
                         type="number"
                         min={1}
+                        max={MAX_QUANTITY}
                         value={editQuantity}
                         inputMode="numeric"
                         onChange={(e) => setEditQuantity(e.target.value)}
